@@ -1,282 +1,351 @@
 # FraudSentinel
 
-**A reproducible credit-card fraud research system with an interactive FastAPI + React demonstration.**
+**An End-to-End Credit Card Fraud Detection and Intelligence Platform**
 
-FraudSentinel progresses from a highly imbalanced data study through model comparison, calibration, nested evaluation and a complete local application stack. The project includes a reusable inference pipeline, persistent prediction history, explicit alert review, and an interactive simulated-transaction experience powered by the saved model.
+FraudSentinel is a machine learning research and application project designed to study highly imbalanced credit card transaction data, develop and evaluate fraud detection models, and demonstrate their integration into an interactive full-stack application.
 
-> **Status: Not ready for deployment.** The selected candidate is Balanced Gradient Boosting with sigmoid calibration for further evaluation. The operating threshold remains `PENDING_VALIDATION`.
+The project combines a reproducible machine learning pipeline, calibrated fraud probability estimation, a FastAPI backend, persistent transaction analytics, and a React dashboard with an interactive fraud simulation experience.
 
-## Key capabilities
+> **Project Status: Research & Demonstration**
+>
+> Balanced Histogram-based Gradient Boosting with sigmoid calibration is the selected candidate for further evaluation. The operating threshold remains pending validation. FraudSentinel is not approved for production deployment.
 
-- 30-feature leakage-conscious fraud scoring pipeline.
-- Sigmoid-calibrated Balanced Histogram-based Gradient Boosting.
-- Persistent SQLite transactions, predictions, model versions and review audit records.
-- FastAPI health, prediction, batch, history, analytics and demo-session endpoints.
-- React dashboard for overview, transactions, predictions, alerts and model insights.
-- Live simulator that resamples the supplied dataset and invokes the real saved model.
-- No automatic confirmed-fraud labels and no production threshold.
+---
 
-```mermaid
-flowchart LR
-    A[React dashboard] --> B[FastAPI routes]
-    B --> C[Validation and prediction service]
-    C --> D[Saved preprocessing, classifier and sigmoid calibrator]
-    B --> E[SQLite transactions, predictions and alerts]
-    F[Live demo resampling] --> C
-    E --> A
-```
+## Overview
 
-## System architecture
+Credit card fraud detection is a challenging classification problem because fraudulent transactions represent only a very small proportion of total transactions.
+
+The project explores this challenge through systematic data analysis, leakage-conscious preprocessing, model comparison, probability calibration, group-safe validation, and operational evaluation.
+
+FraudSentinel extends the research into an interactive application where users can explore transactions, inspect model predictions, review alerts, and observe the saved model processing simulated transactions.
+
+## Key Features
+
+- **Machine Learning Pipeline:** Reusable preprocessing, model inference, and probability calibration.
+- **Imbalanced Classification:** Evaluation of multiple classification algorithms under severe class imbalance.
+- **Probability Calibration:** Sigmoid calibration for more meaningful probability estimates.
+- **Model Evaluation:** Precision, recall, F1-score, specificity, Average Precision, and confusion matrix analysis.
+- **Persistent Data Management:** SQLite-based transaction, prediction, model-version, and review records.
+- **REST API:** FastAPI endpoints for predictions, batch inference, transaction history, analytics, and demonstration sessions.
+- **Interactive Dashboard:** React-based interface for monitoring transactions, predictions, alerts, and model insights.
+- **Live Fraud Intelligence:** Interactive simulator using actual inference from the saved model.
+- **Testing:** Automated Python tests and browser-based end-to-end tests.
+
+## System Architecture
 
 ```mermaid
 flowchart TB
-    subgraph Frontend
-        UI[React 19 dashboard]
-    end
-    subgraph Backend
-        API[FastAPI]
-        PIPE[Phase 16 inference pipeline]
-        DEMO[Demo session manager]
-        DB[SQLite and SQLAlchemy]
-    end
-    UI --> API
-    API --> PIPE
-    API --> DEMO
-    API --> DB
-    PIPE --> DB
-    DEMO --> PIPE
+    A["React Dashboard"] --> B["FastAPI Backend"]
+    B --> C["Validation and Prediction Service"]
+    C --> D["Saved ML Pipeline"]
+    D --> E["Preprocessing"]
+    E --> F["Balanced Gradient Boosting"]
+    F --> G["Sigmoid Calibration"]
+    B --> H["SQLite Database"]
+    H --> A
+    I["Live Transaction Simulator"] --> C
 ```
+
+### Machine Learning Workflow
 
 ```mermaid
-flowchart LR
-    A[284,807-row source CSV] --> B[Exact duplicate group split]
-    B --> C[Training-only Time and Amount scaling]
-    C --> D[Balanced HistGradientBoosting]
-    D --> E[Sigmoid calibration]
-    E --> F[Calibrated fraud probability]
-    F --> G[Threshold pending configuration]
+flowchart TD
+    A["Credit Card Transaction Dataset"] --> B["Exploratory Data Analysis"]
+    B --> C["Duplicate Group Analysis"]
+    C --> D["Group-Safe Data Splitting"]
+    D --> E["Training-Only Preprocessing"]
+    E --> F["Model Comparison"]
+    F --> G["Probability Calibration"]
+    G --> H["Nested Evaluation"]
+    H --> I["Model Selection"]
+    I --> J["Reusable Inference Pipeline"]
 ```
-
-## Problem
-
-Fraud is rare: the supplied 284,807-row table contains 492 fraud transactions (0.172749%). A majority-only classifier achieves 99.8262% test accuracy while detecting no fraud. The project therefore reports precision, recall, F1, specificity, confusion counts, and Average Precision (AP), not accuracy alone.
 
 ## Dataset
 
-Place the supplied file at `data/creditcard.csv`. It has 31 columns: `Time`, anonymized PCA features `V1`–`V28`, `Amount`, and the `Class` label. The data spans 48 hours, contains no missing values, and has 1,081 repeated occurrences beyond first copies. Exact duplicate groups are preserved and kept intact across group-safe splits; no source rows are removed. The canonical dataset description is available on the [Kaggle dataset page](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud).
+The project uses the Credit Card Fraud Detection dataset containing:
 
-The verified local CSV SHA256 is:
+| Property | Value |
+|---|---:|
+| Total transactions | 284,807 |
+| Legitimate transactions | 284,315 |
+| Fraudulent transactions | 492 |
+| Fraud proportion | 0.172749% |
+| Total features | 30 |
+| Original columns | 31 |
+| Observation period | 48 hours |
+
+### Dataset Features
+
+- `Time`: Seconds elapsed between the first transaction and each subsequent transaction.
+- `V1–V28`: Anonymized PCA-transformed transaction features.
+- `Amount`: Transaction amount.
+- `Class`: Target variable indicating legitimate or fraudulent transactions.
+
+The dataset contains repeated transaction records. Exact duplicate groups are kept intact during group-safe data splitting to prevent duplicate leakage between training and evaluation partitions.
+
+**Dataset source:** [Credit Card Fraud Detection — Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud)
+
+The original dataset is not included in this repository.
+
+## Machine Learning Methodology
+
+### Data Preprocessing
+
+- Analysis of class imbalance and duplicate records.
+- Group-safe training and testing partitions using `StratifiedGroupKFold`.
+- Training-only scaling of `Time` and `Amount`.
+- Original PCA features `V1–V28` passed through unchanged.
+- Prevention of duplicate-group overlap between training and evaluation data.
+
+### Models Evaluated
+
+| Model | Evaluation |
+|---|---|
+| Dummy Classifier | Majority-class baseline |
+| Logistic Regression | Unweighted and balanced |
+| Random Forest | Standard and balanced subsample |
+| Histogram-based Gradient Boosting | Standard and balanced |
+
+Class weighting was explored to address class imbalance. SMOTE and undersampling were not implemented.
+
+### Selected Candidate
+
+**Balanced Histogram-based Gradient Boosting with Sigmoid Calibration**
+
+The selection was informed by group-safe cross-validation, probability calibration, and nested evaluation.
+
+### Evaluation Results
+
+Ten-fold group-safe validation:
+
+| Metric | Mean ± Standard Deviation |
+|---|---:|
+| F1-score | 0.8667 ± 0.0369 |
+| Average Precision | 0.8504 ± 0.0423 |
+
+Phase 13 nested group-safe evaluation:
+
+| Metric | Mean |
+|---|---:|
+| Precision | 0.9283 |
+| Recall | 0.8092 |
+| F1-score | 0.8633 |
+| Average Precision | 0.8502 |
+
+These results belong to different evaluation procedures and should not be interpreted as production performance guarantees.
+
+### Evaluation Considerations
+
+- Accuracy alone is insufficient for highly imbalanced classification.
+- False positives and false negatives have different operational consequences.
+- Threshold selection requires business-approved costs and review capacity.
+- The dataset's short observation period limits temporal generalization.
+- The original outer test was reused during development, creating selection-bias risk.
+
+No production operating threshold has been approved.
+
+## Application Modules
+
+### 1. Overview Dashboard
+
+Provides an overview of transaction activity, predictions, risk information, and pending reviews.
+
+![FraudSentinel Overview](docs/screenshots/01-overview.png)
+
+### 2. Transaction Management
+
+Displays persisted transaction records and their associated information.
+
+![Transactions](docs/screenshots/02-transactions.png)
+
+### 3. Prediction History
+
+Provides access to model predictions and estimated fraud probabilities.
+
+![Predictions](docs/screenshots/03-predictions.png)
+
+### 4. Fraud Alert Review
+
+Supports an explicit alert review workflow without automatically declaring transactions confirmed fraud.
+
+![Fraud Alerts](docs/screenshots/04-fraud-alerts.png)
+
+### 5. Model Insights
+
+Displays model information, artifact details, calibration, and threshold status.
+
+![Model Insights](docs/screenshots/05-model-insights.png)
+
+### 6. Live Fraud Intelligence
+
+Provides an interactive demonstration interface for simulated transaction processing.
+
+![Live Fraud Intelligence](docs/screenshots/06-live-fraud-intelligence.png)
+
+### 7. Active Simulation
+
+The simulator resamples complete feature records from the supplied dataset and processes them through the actual saved inference pipeline.
+
+![Active Simulator](docs/screenshots/07-live-simulator-active.png)
+
+### 8. Investigation Details
+
+Displays transaction information, model-estimated risk, and model-version context.
+
+![Investigation Details](docs/screenshots/08-investigation-details.png)
+
+**Simulation disclaimer:** Generated records are explicitly labelled as simulated transactions. They are not genuine live financial transactions and are not assigned fabricated confirmed-fraud labels.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Programming Languages | Python, TypeScript |
+| Machine Learning | Scikit-learn, NumPy, Pandas, SciPy |
+| Data Analysis | Jupyter Notebook, Matplotlib |
+| Backend | FastAPI, Uvicorn |
+| Database | SQLite, SQLAlchemy, Alembic |
+| Frontend | React 19, TypeScript |
+| Build Tool | Vite |
+| Browser Testing | Playwright |
+| Testing | Python unittest, Playwright |
+| Version Control | Git, GitHub |
+
+## Project Structure
 
 ```text
-76274B691B16A6C49D3F159C883398E03CCD6D1EE12D9D8EE38F4B4B98551A89
+FraudSentinel/
+│
+├── artifacts/
+│   ├── metadata/
+│   │   └── fraud_pipeline_metadata.json
+│   └── model/
+│       └── fraud_pipeline.joblib
+│
+├── docs/
+│   ├── figures/
+│   ├── screenshots/
+│   ├── presentation/
+│   ├── deployment_and_monitoring.md
+│   ├── explainability_compatibility.md
+│   ├── final_technical_report.md
+│   ├── implementation_blueprint.md
+│   ├── methodology.md
+│   ├── results_and_analysis.md
+│   └── security_and_deployment_audit.md
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   └── types.ts
+│   └── tests/
+│
+├── migrations/
+│   └── versions/
+│
+├── notebooks/
+│   ├── 01_data_understanding.ipynb
+│   ├── 02_data_preprocessing.ipynb
+│   ├── 03_baseline_model.ipynb
+│   ├── 04_logistic_regression.ipynb
+│   ├── 05_random_forest.ipynb
+│   ├── 06_gradient_boosting.ipynb
+│   ├── 07_model_comparison.ipynb
+│   ├── 08_threshold_optimization.ipynb
+│   ├── 09_model_robustness.ipynb
+│   ├── 10_probability_calibration.ipynb
+│   ├── 11_final_model_selection.ipynb
+│   └── 12_operational_evaluation.ipynb
+│
+├── src/
+│   └── fraud_detection/
+│       ├── api/
+│       │   ├── routes/
+│       │   └── services/
+│       ├── database/
+│       │   ├── repositories/
+│       │   └── services/
+│       ├── calibration.py
+│       ├── model_loader.py
+│       ├── prediction.py
+│       ├── preprocessing.py
+│       ├── training.py
+│       └── validation.py
+│
+├── tests/
+│   ├── api/
+│   ├── database/
+│   └── ML pipeline tests
+│
+├── .env.example
+├── AGENTS.md
+├── alembic.ini
+├── requirements.txt
+└── README.md
 ```
 
-## Workflow and highlights
+## Research and Notebook Sequence
 
-- Reproduce a 5-fold `StratifiedGroupKFold` partition with shuffle and seed 42: 227,845 training rows and 56,962 original test rows, with zero exact-duplicate-group overlap.
-- Scale `Time` and `Amount` using training-only fit; pass V1–V28 through unchanged.
-- Compare a `DummyClassifier`, unweighted and balanced Logistic Regression, standard and `balanced_subsample` Random Forests, and standard and balanced Histogram-based Gradient Boosting.
-- Use class weighting; **SMOTE and undersampling were not implemented**.
-- In ten training-only group-safe folds, Balanced Gradient Boosting averages F1 0.8667 ± 0.0369 and AP 0.8504 ± 0.0423. These are cross-validation results, not outer-test scores.
-- In Phase 13 nested group-safe evaluation, its inner-selected F1 policy averages precision 0.9283, recall 0.8092, F1 0.8633, and AP 0.8502 across five outer folds.
-- The illustrative 90%-recall policy reaches that outer-fold recall in 4/5 Balanced Gradient Boosting folds, but averages about 5,537 false positives per fold. There is no business-approved recall target or review capacity.
-- Phase 13B completed a clean-kernel run of the operational notebook in 23 minutes 28 seconds. The local benchmark reports 7.40 ms single-row median latency, 10.89 ms p95, and 188,396 rows/second for batch size 8,192. These host-dependent measurements are not production service guarantees.
+The twelve notebooks document the machine learning research process:
 
-The original outer test was reused in multiple development phases. Its model-comparison and Phase 11 calibration outputs are retrospective and carry selection-bias risk. The Phase 12 recommendation is based on training-only CV and validation calibration evidence; Phase 13 adds nested group-safe evaluation but still uses only this short 48-hour dataset.
-
-## Technology and setup
-
-The project pins Python-library dependencies in `requirements.txt`. The audited environment used Python 3.14.6.
-
-From PowerShell at the project root:
-
-```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python --version
-jupyter lab
-```
-
-If the project `.venv` already exists, activate it and run Jupyter from the project root. Do not replace or modify `data/creditcard.csv`. Notebooks use project-relative paths and can run in fresh kernels without state from a previous live notebook; Phase 12 intentionally audits saved outputs from earlier notebook files. Some later notebooks refit models and take substantially longer than the earlier EDA and baseline stages.
-
-## Backend and frontend
-
-Create a local root environment file:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-The root variables are optional for local defaults:
-
-- `FRAUD_DATABASE_URL`: SQLite or PostgreSQL URL for the backend.
-- `FRAUD_API_CORS_ORIGINS`: comma-separated browser origins.
-- `VITE_API_BASE_URL`: frontend API origin, configured in `frontend/.env.local`.
-
-Real `.env` files are ignored by Git. Do not place secrets or credentials in `.env.example`.
-
-From the project root:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-alembic upgrade head
-python -m uvicorn src.fraud_detection.api.main:app --host 127.0.0.1 --port 8000
-```
-
-In a second PowerShell window:
-
-```powershell
-cd C:\Users\Shrawa\Projects\credit-card-fraud-detection\frontend
-npm install
-npm run dev
-```
-
-Open `http://127.0.0.1:3000`. The API documentation is available at `http://127.0.0.1:8000/docs` for local use.
-
-The SQLite database is stored in `runtime-data/fraud.db`. It is runtime data and is excluded from version control. `runtime-data/` must not be used to seed or replace the supplied source CSV.
-
-Copy `frontend/.env.example` to `frontend/.env.local` to override `VITE_API_BASE_URL`. No secrets are required for the local research demo.
-
-## Live demonstration
-
-Open **Live Fraud Intelligence** to start, pause, resume, stop, or reset a synthetic transaction session. The simulator resamples complete 30-feature rows from the supplied dataset and sends them through the saved preprocessing, Balanced Gradient Boosting, sigmoid calibration, and Phase 16 prediction service.
-
-Each generated row is explicitly marked `SIMULATED TRANSACTION` and stored with source `DEMO`. It has no fabricated fraud label or confirmed-fraud classification. The threshold remains `PENDING_VALIDATION`.
-
-Reset removes only records associated with the selected demo session. It does not delete ordinary API transactions or unrelated historical predictions.
-
-## Screenshots
-
-The following captures use an isolated local database and genuine predictions from the saved model. Live-demo records are explicitly synthetic.
-
-### Overview
-
-![FraudSentinel overview dashboard](docs/screenshots/01-overview.png)
-
-*Actual database-derived transaction, prediction, average-risk and pending-review summaries.*
-
-### Transactions
-
-![Transaction monitoring page](docs/screenshots/02-transactions.png)
-
-*Persisted transaction history with source, status and creation time.*
-
-### Predictions
-
-![Prediction history page](docs/screenshots/03-predictions.png)
-
-*Actual model-estimated risk scores remain separate from threshold decisions.*
-
-### Fraud Alerts
-
-![Fraud alert review page](docs/screenshots/04-fraud-alerts.png)
-
-*Explicit PENDING_REVIEW alert workflow; no automatic confirmed-fraud classification.*
-
-### Model Insights
-
-![Model information page](docs/screenshots/05-model-insights.png)
-
-*Registered artifact, model family, calibration and threshold status.*
-
-### Live Fraud Intelligence
-
-![Live fraud intelligence page](docs/screenshots/06-live-fraud-intelligence.png)
-
-*Live demo idle state with clearly labeled synthetic data.*
-
-### Active simulator
-
-![Active live simulator](docs/screenshots/07-live-simulator-active.png)
-
-*The running demo uses resampled dataset features and the real saved inference pipeline.*
-
-### Investigation details
-
-![Prediction investigation panel](docs/screenshots/08-investigation-details.png)
-
-*Synthetic transaction metadata, model risk and model version shown together for review.*
-
-## Notebook order
-
-| Notebook | Focus |
+| Notebook | Research Focus |
 |---|---|
-| [`01_data_understanding.ipynb`](notebooks/01_data_understanding.ipynb) | Schema, class balance, duplicates, and exploratory analysis |
-| [`02_data_preprocessing.ipynb`](notebooks/02_data_preprocessing.ipynb) | Exact duplicate groups, train/test split, training-only scaling |
-| [`03_baseline_model.ipynb`](notebooks/03_baseline_model.ipynb) | Majority-class Dummy baseline |
-| [`04_logistic_regression.ipynb`](notebooks/04_logistic_regression.ipynb) | Unweighted and balanced Logistic Regression |
-| [`05_random_forest.ipynb`](notebooks/05_random_forest.ipynb) | Standard and balanced-subsample Random Forest |
-| [`06_gradient_boosting.ipynb`](notebooks/06_gradient_boosting.ipynb) | Standard and balanced Histogram-based Gradient Boosting |
-| [`07_model_comparison.ipynb`](notebooks/07_model_comparison.ipynb) | Shared-split comparison and precision–recall curves |
-| [`08_threshold_optimization.ipynb`](notebooks/08_threshold_optimization.ipynb) | Validation-selected thresholds and frozen test transfer |
-| [`09_model_robustness.ipynb`](notebooks/09_model_robustness.ipynb) | Ten group-safe validation folds and threshold variability |
-| [`10_probability_calibration.ipynb`](notebooks/10_probability_calibration.ipynb) | Sigmoid/isotonic calibration and reliability analysis |
-| [`11_final_model_selection.ipynb`](notebooks/11_final_model_selection.ipynb) | Evidence audit and candidate recommendation; no new model fits |
-| [`12_operational_evaluation.ipynb`](notebooks/12_operational_evaluation.ipynb) | Nested threshold evaluation, calibration, benchmark, readiness |
+| 01 | Data understanding and exploratory analysis |
+| 02 | Data preprocessing and group-safe splitting |
+| 03 | Baseline classification |
+| 04 | Logistic Regression |
+| 05 | Random Forest |
+| 06 | Gradient Boosting |
+| 07 | Model comparison |
+| 08 | Threshold optimization |
+| 09 | Model robustness |
+| 10 | Probability calibration |
+| 11 | Final model selection |
+| 12 | Nested evaluation and operational assessment |
 
-The saved outputs of all notebooks were inspected for this documentation phase, but they were not all independently rerun. Phase 13B is the only clean-kernel full-notebook execution verified during this audit. See [Methodology and Reproducibility](docs/methodology.md#7-implemented-environment-and-reproducibility).
+## Testing and Verification
+
+The verified project baseline includes:
+
+- 49 Python tests passed.
+- 6 Chromium end-to-end browser tests passed.
+- Frontend lint checks passed.
+- TypeScript checks passed.
+- Production frontend build passed.
+- Database migration head: `0002_phase21_demo_sessions`.
 
 ## Documentation
 
-- [Final technical report](docs/final_technical_report.md) — 15 chapters, project scope, evidence, limitations, and conclusion.
-- [Methodology](docs/methodology.md) — split, preprocessing, model configurations, metrics, thresholds, calibration, and setup.
-- [Results and analysis](docs/results_and_analysis.md) — actual notebook results, separated by evaluation regime.
-- [Deployment and monitoring proposal](docs/deployment_and_monitoring.md) — proposed architecture and unmet readiness gates.
+Additional project documentation is available under `docs/`:
 
-Notebook outputs contain the executed charts, confusion matrices, precision–recall and calibration plots, threshold plots, and Phase 13 architecture diagrams. Selected evidence plots are exported to [`docs/figures/`](docs/figures/) for the report. The reusable artifact is stored under [`artifacts/`](artifacts/), not under `models/`; [reports/](reports/) remains without generated report files.
+- **Final Technical Report:** Complete research methodology, findings, limitations, and conclusions.
+- **Methodology:** Data preparation, model configurations, evaluation, and calibration.
+- **Results and Analysis:** Experimental results across evaluation procedures.
+- **Implementation Blueprint:** Application architecture and implementation decisions.
+- **Explainability Compatibility:** SHAP and calibrated-model compatibility assessment.
+- **Security and Deployment Audit:** Security considerations and deployment readiness.
+- **Presentation Materials:** Demonstration script, evaluator questions, technical cheat sheet, and final demo checklist.
 
-Additional implementation documentation:
+## Limitations and Future Work
 
-- [Implementation blueprint](docs/implementation_blueprint.md) — planned application architecture and original implementation gap analysis.
-- [Final technical report](docs/final_technical_report.md) — experimental methodology and project conclusion.
-- [Explainability compatibility](docs/explainability_compatibility.md) — SHAP and calibrated-pipeline compatibility assessment.
-- [Security and deployment audit](docs/security_and_deployment_audit.md) — readiness, risk and remediation findings.
-- [Presentation demo script](docs/presentation/demo_script.md) — 5–7 minute live demonstration walkthrough.
+FraudSentinel is currently a research and demonstration system. Important limitations include:
 
-## Testing
+- Only 48 hours of transaction data are available.
+- The number of fraudulent examples is limited.
+- No independent external or later-period evaluation has been performed.
+- An approved business cost function and alert threshold are unavailable.
+- No real transaction stream or production feature contract exists.
+- No actual human fraud-review operation has been validated.
+- Authentication, authorization, rate limiting, and production security controls require implementation.
+- Production monitoring, rollback, and deployment readiness remain outstanding.
 
-From the project root:
+Future work includes temporal validation on representative datasets, external model evaluation, business-driven threshold selection, operational monitoring, model explainability, and production security hardening.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-python -m unittest discover -s tests -p "test_*.py" -v
-```
+---
 
-From `frontend/`:
-
-```powershell
-npm run lint
-npm run build
-npm run test:e2e
-```
-
-Playwright uses an isolated SQLite test database and the real saved model. The browser suite does not modify `runtime-data/fraud.db`.
-
-For a portable browser run from the project root:
-
-```powershell
-cd frontend
-npm run test:e2e
-```
-
-The Playwright configuration derives the project root and Python executable from the checkout. It accepts optional overrides:
-
-- `PYTHON_EXE`
-- `FRAUD_TEST_DATABASE_URL`
-- `PLAYWRIGHT_BACKEND_URL`
-- `PLAYWRIGHT_FRONTEND_URL`
-
-The test setup removes only `runtime-data/phase20-test.db` and never targets `runtime-data/fraud.db`.
-
-Current verified baseline:
-
-- 49 Python tests.
-- 6 Chromium browser tests.
-- Frontend lint passes.
-- TypeScript and production build pass.
-- Migration head is `0002_phase21_demo_sessions`.
-
-## Limitations and future work
-
-The dataset covers only 48 hours and 492 fraud cases; V1–V28 are difficult to interpret; no independent external or later-period evaluation was performed; and the original outer test was repeatedly inspected. No business cost function, approved alert threshold, actual human review process, real transaction stream, production feature contract, security review, or rollback process exists. Local inference timings depend on hardware and load, and the reported peak memory includes training. Future work needs representative temporal data, business-approved costs and capacity, prospective calibration monitoring, external validation, and operational and security evidence before deployment can be considered.
+**FraudSentinel — From Imbalanced Data Research to an Interactive Fraud Intelligence Platform.**
