@@ -1,0 +1,31 @@
+﻿# Python environments and caches
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+._*
+
+# Phase 18 runtime database
+runtime-data/
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+data/creditcard.csv
