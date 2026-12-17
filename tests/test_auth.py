@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from fastapi import HTTPException
 from types import SimpleNamespace
-from src.fraud_detection.api.auth import hash_password, verify_password, create_access_token, decode_access_token, require_admin, require_analyst
+from src.fraud_detection.api.auth import hash_password, verify_password, create_access_token, decode_access_token, require_admin, require_analyst, auth_is_required
 class AuthenticationPrimitiveTests(unittest.TestCase):
     def test_password_hash_round_trip_and_wrong_password(self):
         encoded = hash_password("correct horse battery staple")
@@ -35,6 +35,14 @@ class AuthenticationPrimitiveTests(unittest.TestCase):
             with self.assertRaises(HTTPException) as error:
                 require_admin(analyst)
         self.assertEqual(error.exception.status_code, 403)
+
+    def test_production_cannot_disable_auth_with_environment_override(self):
+        with patch.dict(os.environ, {"FRAUD_ENV": "production", "FRAUD_AUTH_REQUIRED": "false"}):
+            self.assertTrue(auth_is_required())
+
+    def test_development_can_explicitly_disable_auth(self):
+        with patch.dict(os.environ, {"FRAUD_ENV": "development", "FRAUD_AUTH_REQUIRED": "false"}):
+            self.assertFalse(auth_is_required())
 
     def test_tampered_access_token_is_rejected(self):
         user = SimpleNamespace(id="user-123", email="analyst@example.com", role="ANALYST")
