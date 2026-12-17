@@ -4,7 +4,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -19,9 +19,13 @@ from .routes.model import router as model_router
 from .routes.predictions import router as predictions_router
 from .routes.database import router as database_router
 from .routes.demo import router as demo_router
+from .routes.auth import router as auth_router
+from .dependencies import get_current_user
+from ..database.models import User
+from .auth import auth_is_required, hash_password
 from ..database.services.demo_service import DemoSessionManager
 from ..database.models import DemoSession
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 
 API_VERSION = "21.0.0"
@@ -50,6 +54,18 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
             initialize_database()
             app.state.database_available = database_status()
             if app.state.database_available:
+                if auth_is_required():
+                    if len(os.getenv("FRAUD_AUTH_SECRET", "")) < 32:
+                        raise RuntimeError("FRAUD_AUTH_SECRET must contain at least 32 characters.")
+                    with SessionLocal() as session:
+                        user_count = int(session.scalar(select(__import__("sqlalchemy").func.count()).select_from(User)) or 0)
+                        if user_count == 0:
+                            admin_email = os.getenv("FRAUD_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
+                            admin_password = os.getenv("FRAUD_BOOTSTRAP_ADMIN_PASSWORD", "")
+                            if not admin_email or len(admin_password) < 12:
+                                raise RuntimeError("Configure FRAUD_BOOTSTRAP_ADMIN_EMAIL and a 12+ character FRAUD_BOOTSTRAP_ADMIN_PASSWORD to create the first administrator.")
+                            session.add(User(email=admin_email, password_hash=hash_password(admin_password), role="ADMIN", is_active=True))
+                            session.commit()
                 with SessionLocal() as session:
                     register_phase16_model(
                         session,
@@ -124,11 +140,12 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
     app.add_exception_handler(PredictionError, prediction_error_handler)
     app.add_exception_handler(RuntimeError, runtime_error_handler)
 
+    app.include_router(auth_router)
     app.include_router(health_router)
-    app.include_router(predictions_router)
     app.include_router(model_router)
-    app.include_router(database_router)
-    app.include_router(demo_router)
+    app.include_router(predictions_router, dependencies=[Depends(get_current_user)])
+    app.include_router(database_router, dependencies=[Depends(get_current_user)])
+    app.include_router(demo_router, dependencies=[Depends(get_current_user)])
     return app
 
 
