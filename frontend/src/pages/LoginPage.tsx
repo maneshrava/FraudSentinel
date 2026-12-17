@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 export function LoginPage() {
   const { login, user, authRequired, loading } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -13,7 +14,7 @@ export function LoginPage() {
   if (!authRequired || user) return <Navigate to="/overview" replace />
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setError(''); setSubmitting(true)
-    try { await login(email, password) }
+    try { await login(email, password); navigate(from, { replace: true }) }
     catch (caught) { setError(caught instanceof Error ? caught.message : 'Unable to sign in.') }
     finally { setSubmitting(false) }
   }
