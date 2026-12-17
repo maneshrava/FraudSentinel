@@ -3,6 +3,8 @@ import { Activity, Bell, Boxes, LayoutDashboard, Menu, PanelLeftClose, PanelLeft
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import type { Health } from '../types'
+import { useAuth } from '../lib/auth'
+import { useNavigate } from 'react-router-dom'
 
 const navItems = [
   { to: '/overview', label: 'Overview', icon: LayoutDashboard },
@@ -27,6 +29,8 @@ export function AppShell() {
   const [health, setHealth] = useState<Health | null>(null)
   const [healthError, setHealthError] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const { user, logout } = useAuth()
 
   useEffect(() => {
     let active = true
@@ -100,7 +104,7 @@ export function AppShell() {
             <span className="status-dot" />
             {connected ? 'Backend connected' : healthError ? 'Backend unavailable' : 'Checking backend'}
           </div>
-          <div className="avatar" title="Demo session; no authentication">FS</div>
+          <button className="avatar logout-button" title="Sign out" onClick={() => { logout(); navigate("/login", { replace: true }) }}>{user?.email?.slice(0, 1).toUpperCase() || "FS"}</button>
         </header>
         <div className="page-content">
           <Outlet />
