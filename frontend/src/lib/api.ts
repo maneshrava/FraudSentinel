@@ -41,6 +41,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       signal: controller.signal,
     })
     if (!response.ok) {
+      if (response.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/me') {
+        sessionStorage.removeItem('fraud_access_token')
+        window.dispatchEvent(new Event('fraud-auth-expired'))
+      }
       let message = `Request failed (${response.status})`
       try {
         const body = await response.json() as { detail?: string; error?: { message?: string } }
