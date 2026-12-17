@@ -60,3 +60,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
 def require_admin(user: User | None = Depends(get_current_user)):
     if auth_is_required() and (user is None or user.role != "ADMIN"): raise HTTPException(status_code=403, detail="Administrator access required.")
     return user
+
+def require_analyst(user: User | None = Depends(get_current_user)):
+    if auth_is_required() and (user is None or user.role not in {"ADMIN", "ANALYST"}):
+        raise HTTPException(status_code=403, detail="Analyst access required.")
+    return user
