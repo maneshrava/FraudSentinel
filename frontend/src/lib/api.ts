@@ -35,6 +35,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(sessionStorage.getItem('fraud_access_token') ? { Authorization: `Bearer ${sessionStorage.getItem('fraud_access_token')}` } : {}),
         ...init?.headers,
       },
       signal: controller.signal,
@@ -62,6 +63,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  authMe: () => request<{ authenticated: boolean; auth_required: boolean; user?: { id: string; email: string; role: string } }>('/api/v1/auth/me'),
+  login: (email: string, password: string) => request<{ access_token: string; token_type: string; expires_in: number; user: { id: string; email: string; role: string } }>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   health: () => request<Health>('/api/v1/health'),
   model: () => request<ModelInfo>('/api/v1/model'),
   analytics: () => request<AnalyticsSummary>('/api/v1/analytics/summary'),
