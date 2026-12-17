@@ -11,7 +11,8 @@ import type {
   DemoSession,
 } from '../types'
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
+const baseUrl = configuredBaseUrl.replace(/\/$/, '')
 
 export class ApiError extends Error {
   status?: number
@@ -23,6 +24,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!baseUrl) {
+    throw new ApiError('The backend API URL is not configured for this deployment.')
+  }
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 12_000)
 
