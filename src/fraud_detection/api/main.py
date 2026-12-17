@@ -12,7 +12,7 @@ from ..model_loader import ModelArtifactError
 from ..prediction import PredictionEngine, PredictionError
 from ..database.connection import initialize_database, database_status, SessionLocal
 from ..database.repositories.model_repository import register_phase16_model
-from ..config import ARTIFACT_PATH, METADATA_PATH
+from ..config import ARTIFACT_PATH, DATA_PATH, METADATA_PATH
 from .exceptions import request_validation_handler, structured_error
 from .routes.health import router as health_router
 from .routes.model import router as model_router
@@ -65,10 +65,18 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
                     session.commit()
         except Exception as exc:
             app.state.database_load_error = exc
-        if app.state.prediction_engine is not None:
-            app.state.demo_manager = DemoSessionManager(app.state.prediction_engine)
-        else:
-            app.state.demo_manager = None
+        # The simulator is an optional dataset-backed feature. The source CSV is
+        # intentionally excluded from Git, so API-only deployments and CI must
+        # still be able to start without it.
+        app.state.demo_manager = None
+        app.state.demo_unavailable_reason = None
+        if app.state.prediction_engine is not None and DATA_PATH.is_file():
+            try:
+                app.state.demo_manager = DemoSessionManager(app.state.prediction_engine)
+            except (OSError, ValueError) as exc:
+                app.state.demo_unavailable_reason = type(exc).__name__
+        elif not DATA_PATH.is_file():
+            app.state.demo_unavailable_reason = "DEMO_DATASET_NOT_CONFIGURED"
         yield
         manager = getattr(app.state, "demo_manager", None)
         if manager is not None:
