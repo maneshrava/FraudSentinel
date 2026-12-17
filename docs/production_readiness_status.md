@@ -18,7 +18,7 @@ This document records the actual implementation boundary. The repository now has
 
 ## Hard blockers before public deployment
 
-1. **Authentication and authorization are not implemented yet.** All existing data and mutation routes must be protected. Add identity verification, server-side role enforcement, user ownership, demo operator permissions, and authenticated audit actors. Frontend route guards alone are not security.
+1. **Baseline authentication and role checks are now implemented on this branch, but are not yet fully security-audited.** Production requires signed bearer tokens, administrator bootstrap, protected data APIs, analyst/admin inference permissions, and administrator-only demo/review actions. Remaining work: rate limiting, token revocation, account lifecycle/audit trails, tenant-level data ownership if multi-tenant use is introduced, and security testing. Frontend route guards alone are not security.
 2. **The model threshold is still \`PENDING_VALIDATION\`.** Keep probability/risk outputs clearly separated from decisions. Do not activate automatic fraud labels or claim the model is approved for financial decisions.
 3. **PostgreSQL migrations have not yet been validated end-to-end.** Run clean upgrade, existing-database migration, constraint/index checks, and concurrency tests against a real PostgreSQL service before release.
 4. **Operational recovery is not proven.** Configure encrypted backups, restore drills, rollback procedures, monitoring, resource limits and incident ownership.
