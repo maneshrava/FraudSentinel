@@ -8,9 +8,15 @@ from ..database.connection import get_db
 from ..database.models import User
 _bearer = HTTPBearer(auto_error=False)
 def auth_is_required():
+    # Production authentication is a mandatory security boundary. An
+    # environment override may enable auth in development, but can never
+    # disable it in production.
+    if os.getenv("FRAUD_ENV", "development").lower() == "production":
+        return True
     setting = os.getenv("FRAUD_AUTH_REQUIRED")
-    if setting is not None: return setting.lower() in {"1", "true", "yes", "on"}
-    return os.getenv("FRAUD_ENV", "development").lower() == "production"
+    if setting is not None:
+        return setting.lower() in {"1", "true", "yes", "on"}
+    return False
 def _secret():
     value = os.getenv("FRAUD_AUTH_SECRET", "")
     if not value and auth_is_required(): raise RuntimeError("FRAUD_AUTH_SECRET is required.")
