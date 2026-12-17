@@ -21,6 +21,7 @@ from .routes.database import router as database_router
 from .routes.demo import router as demo_router
 from .routes.auth import router as auth_router
 from .dependencies import get_current_user, require_admin
+from .auth import require_analyst
 from ..database.models import User
 from .auth import auth_is_required, hash_password
 from ..database.services.demo_service import DemoSessionManager
@@ -152,7 +153,7 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(health_router)
     app.include_router(model_router)
-    app.include_router(predictions_router, dependencies=[Depends(get_current_user)])
+    app.include_router(predictions_router, dependencies=[Depends(require_analyst)])
     app.include_router(database_router, dependencies=[Depends(get_current_user)])
     app.include_router(demo_router, dependencies=[Depends(require_admin)])
     return app
