@@ -19,6 +19,12 @@ def get_database_url() -> str:
             configured = "postgresql+psycopg://" + configured.removeprefix("postgres://")
         elif configured.startswith("postgresql://"):
             configured = "postgresql+psycopg://" + configured.removeprefix("postgresql://")
+        if (
+            os.getenv("FRAUD_ENV", "development").lower() == "production"
+            and configured.startswith("postgresql+psycopg://")
+            and "sslmode=" not in configured
+        ):
+            configured += ("&" if "?" in configured else "?") + "sslmode=require"
         return configured
     if os.getenv("FRAUD_ENV", "development").lower() == "production":
         raise RuntimeError("FRAUD_DATABASE_URL must be configured in production.")
