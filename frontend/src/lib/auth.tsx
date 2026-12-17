@@ -8,6 +8,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authRequired, setAuthRequired] = useState(false)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
+    const expire = () => setUser(null)
+    window.addEventListener('fraud-auth-expired', expire)
     let active = true
     void api.authMe().then((result) => {
       if (!active) return
@@ -17,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }).catch(() => {
       if (active) setAuthRequired(true)
     }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    return () => { active = false; window.removeEventListener('fraud-auth-expired', expire) }
   }, [])
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.login(email, password)
