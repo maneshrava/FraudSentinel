@@ -1,9 +1,10 @@
 """SQLAlchemy engine and session management."""
 
 from collections.abc import Iterator
-from pathlib import Path
+import os
 
-from sqlalchemy import create_engine, event
+
+from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -41,6 +42,15 @@ def get_db() -> Iterator[Session]:
 
 
 def initialize_database() -> None:
+    if os.getenv("FRAUD_ENV", "development").lower() == "production":
+        # Production schema changes must be applied explicitly with
+        # "alembic upgrade head" during release, never implicitly at startup.
+        if not inspect(engine).has_table("alembic_version"):
+            raise RuntimeError(
+                "Production database is not migrated. Run 'alembic upgrade head' before startup."
+            )
+        return
+
     from .base import Base
     from . import models
 

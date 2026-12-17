@@ -11,7 +11,8 @@ import type {
   DemoSession,
 } from '../types'
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
+const configuredBaseUrl = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')
+const baseUrl = configuredBaseUrl.replace(/\/$/, '')
 
 export class ApiError extends Error {
   status?: number
@@ -23,6 +24,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!baseUrl) {
+    throw new ApiError('The backend API URL is not configured for this deployment.')
+  }
   const controller = new AbortController()
   const timeout = window.setTimeout(() => controller.abort(), 12_000)
 
@@ -31,11 +35,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        ...(sessionStorage.getItem('fraud_access_token') ? { Authorization: `Bearer ${sessionStorage.getItem('fraud_access_token')}` } : {}),
         ...init?.headers,
       },
       signal: controller.signal,
     })
     if (!response.ok) {
+      if (response.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/me') {
+        sessionStorage.removeItem('fraud_access_token')
+        window.dispatchEvent(new Event('fraud-auth-expired'))
+      }
       let message = `Request failed (${response.status})`
       try {
         const body = await response.json() as { detail?: string; error?: { message?: string } }
@@ -58,6 +67,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  authMe: () => request<{ authenticated: boolean; auth_required: boolean; user?: { id: string; email: string; role: string } }>('/api/v1/auth/me'),
+  login: (email: string, password: string) => request<{ access_token: string; token_type: string; expires_in: number; user: { id: string; email: string; role: string } }>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   health: () => request<Health>('/api/v1/health'),
   model: () => request<ModelInfo>('/api/v1/model'),
   analytics: () => request<AnalyticsSummary>('/api/v1/analytics/summary'),

@@ -7,7 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ...database.connection import get_db
-from ...database.models import FraudAlert, ModelVersion, Prediction, Transaction, PredictionAuditLog
+from ...database.models import FraudAlert, ModelVersion, Prediction, Transaction, PredictionAuditLog, User
+from ..dependencies import require_admin
 
 
 router = APIRouter(tags=["Database"])
@@ -231,6 +232,7 @@ async def review_alert(
     review_notes: str | None = None,
     reviewer_reference: str = "DEMO_USER",
     session: Session = Depends(get_db),
+    _admin: User | None = Depends(require_admin),
 ):
     alert = session.get(FraudAlert, alert_id)
     if alert is None:
