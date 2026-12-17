@@ -25,7 +25,7 @@ from ..database.models import User
 from .auth import auth_is_required, hash_password
 from ..database.services.demo_service import DemoSessionManager
 from ..database.models import DemoSession
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 
 API_VERSION = "21.0.0"
@@ -58,7 +58,7 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
                     if len(os.getenv("FRAUD_AUTH_SECRET", "")) < 32:
                         raise RuntimeError("FRAUD_AUTH_SECRET must contain at least 32 characters.")
                     with SessionLocal() as session:
-                        user_count = int(session.scalar(select(__import__("sqlalchemy").func.count()).select_from(User)) or 0)
+                        user_count = int(session.scalar(select(func.count()).select_from(User)) or 0)
                         if user_count == 0:
                             admin_email = os.getenv("FRAUD_BOOTSTRAP_ADMIN_EMAIL", "").strip().lower()
                             admin_password = os.getenv("FRAUD_BOOTSTRAP_ADMIN_PASSWORD", "")
