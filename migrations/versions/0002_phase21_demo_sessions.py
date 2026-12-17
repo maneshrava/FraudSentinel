@@ -60,6 +60,20 @@ def upgrade() -> None:
             ),
         )
 
+    transaction_foreign_keys = {
+        tuple(foreign_key.get("constrained_columns", []))
+        for foreign_key in sa.inspect(op.get_bind()).get_foreign_keys("transactions")
+    }
+    if ("demo_session_id",) not in transaction_foreign_keys:
+        with op.batch_alter_table("transactions") as batch_op:
+            batch_op.create_foreign_key(
+                "fk_transactions_demo_session_id",
+                "demo_sessions",
+                ["demo_session_id"],
+                ["id"],
+                ondelete="RESTRICT",
+            )
+
     prediction_columns = {
         column["name"] for column in inspector.get_columns("predictions")
     }
@@ -72,6 +86,21 @@ def upgrade() -> None:
                 nullable=True,
             ),
         )
+
+
+    prediction_foreign_keys = {
+        tuple(foreign_key.get("constrained_columns", []))
+        for foreign_key in sa.inspect(op.get_bind()).get_foreign_keys("predictions")
+    }
+    if ("demo_session_id",) not in prediction_foreign_keys:
+        with op.batch_alter_table("predictions") as batch_op:
+            batch_op.create_foreign_key(
+                "fk_predictions_demo_session_id",
+                "demo_sessions",
+                ["demo_session_id"],
+                ["id"],
+                ondelete="RESTRICT",
+            )
 
 
 def downgrade() -> None:
