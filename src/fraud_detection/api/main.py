@@ -39,8 +39,11 @@ def _cors_origins() -> list[str]:
     origins = [origin.strip() for origin in configured.split(",") if origin.strip()]
     if "*" in origins:
         raise RuntimeError("Wildcard CORS origins are not permitted when credentials are enabled.")
-    if os.getenv("FRAUD_ENV", "development").lower() == "production" and not origins:
-        raise RuntimeError("Configure explicit FRAUD_API_CORS_ORIGINS in production.")
+    if os.getenv("FRAUD_ENV", "development").lower() == "production":
+        if not os.getenv("FRAUD_API_CORS_ORIGINS"):
+            raise RuntimeError("Configure explicit FRAUD_API_CORS_ORIGINS in production.")
+        if not origins or any(not origin.startswith("https://") for origin in origins):
+            raise RuntimeError("Production CORS origins must be explicit HTTPS origins.")
     return origins
 
 
