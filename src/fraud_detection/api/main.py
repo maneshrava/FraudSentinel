@@ -81,6 +81,7 @@ def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
                     session.commit()
         except Exception as exc:
             app.state.database_load_error = exc
+            app.state.database_available = False
         # The simulator is an optional dataset-backed feature. The source CSV is
         # intentionally excluded from Git, so API-only deployments and CI must
         # still be able to start without it.
