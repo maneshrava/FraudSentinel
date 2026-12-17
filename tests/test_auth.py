@@ -1,6 +1,9 @@
+import os
 import unittest
+from unittest.mock import patch
+from fastapi import HTTPException
 from types import SimpleNamespace
-from src.fraud_detection.api.auth import hash_password, verify_password, create_access_token, decode_access_token
+from src.fraud_detection.api.auth import hash_password, verify_password, create_access_token, decode_access_token, require_admin, require_analyst
 class AuthenticationPrimitiveTests(unittest.TestCase):
     def test_password_hash_round_trip_and_wrong_password(self):
         encoded = hash_password("correct horse battery staple")
@@ -15,6 +18,24 @@ class AuthenticationPrimitiveTests(unittest.TestCase):
         self.assertEqual(claims["sub"], "user-123")
         self.assertEqual(claims["role"], "ANALYST")
         self.assertGreater(claims["exp"], claims["iat"])
+    def test_viewer_cannot_use_admin_or_analyst_permissions(self):
+        viewer = SimpleNamespace(id="viewer-1", email="viewer@example.com", role="VIEWER")
+        with patch.dict(os.environ, {"FRAUD_AUTH_REQUIRED": "true"}):
+            with self.assertRaises(HTTPException) as admin_error:
+                require_admin(viewer)
+            with self.assertRaises(HTTPException) as analyst_error:
+                require_analyst(viewer)
+        self.assertEqual(admin_error.exception.status_code, 403)
+        self.assertEqual(analyst_error.exception.status_code, 403)
+
+    def test_analyst_can_access_analyst_permission_but_not_admin(self):
+        analyst = SimpleNamespace(id="analyst-1", email="analyst@example.com", role="ANALYST")
+        with patch.dict(os.environ, {"FRAUD_AUTH_REQUIRED": "true"}):
+            self.assertIs(require_analyst(analyst), analyst)
+            with self.assertRaises(HTTPException) as error:
+                require_admin(analyst)
+        self.assertEqual(error.exception.status_code, 403)
+
     def test_tampered_access_token_is_rejected(self):
         user = SimpleNamespace(id="user-123", email="analyst@example.com", role="ANALYST")
         token = create_access_token(user)
