@@ -32,7 +32,7 @@ def login(body: LoginRequest, session: Session = Depends(get_db)):
 @router.get("/me")
 def who_am_i(user: User | None = Depends(get_current_user)):
     if user is None: return {"authenticated":False,"auth_required":False}
-    return {"authenticated":True,"user":{"id":user.id,"email":user.email,"role":user.role}}
+    return {"authenticated":True,"auth_required":True,"user":{"id":user.id,"email":user.email,"role":user.role}}
 @router.post("/users", status_code=201)
 def create_user(body: CreateUserRequest, session: Session = Depends(get_db), _admin: User | None = Depends(require_admin)):
     if session.scalar(select(User).where(User.email == body.email)): raise HTTPException(status_code=409, detail="Account already exists.")
