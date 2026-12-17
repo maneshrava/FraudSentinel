@@ -36,7 +36,12 @@ def _cors_origins() -> list[str]:
         "FRAUD_API_CORS_ORIGINS",
         "http://localhost:3000,http://127.0.0.1:3000",
     )
-    return [origin.strip() for origin in configured.split(",") if origin.strip()]
+    origins = [origin.strip() for origin in configured.split(",") if origin.strip()]
+    if "*" in origins:
+        raise RuntimeError("Wildcard CORS origins are not permitted when credentials are enabled.")
+    if os.getenv("FRAUD_ENV", "development").lower() == "production" and not origins:
+        raise RuntimeError("Configure explicit FRAUD_API_CORS_ORIGINS in production.")
+    return origins
 
 
 def create_app(provided_engine: PredictionEngine | None = None) -> FastAPI:
